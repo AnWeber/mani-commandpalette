@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using ManiCommandPalette.Commands;
@@ -12,6 +13,37 @@ internal sealed partial class ManiProjectsPage : ListPage
 {
     private const int MaxTagChips = 3;
 
+    // Tag -> icon glyph (Segoe Fluent Icons). The first tag of a project that has a mapping decides the icon.
+    private static readonly Dictionary<string, IconInfo> TagIcons = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["bl"] = new IconInfo("\uF277"),
+        ["api"] = new IconInfo("\uE800"),
+        ["testing"] = new IconInfo("\uF196"),
+        ["deploy"] = new IconInfo("\uF2AE"),
+        ["ui"] = new IconInfo("\uEB3B"),
+        ["other"] = new IconInfo("\uE794"),
+        ["main"] = new IconInfo("\uEB78"),
+    };
+
+    private static readonly IconInfo FolderIcon = new("\uf6c7");   // Folder
+
+    private static IconInfo ChooseIcon(ManiProject project)
+    {
+        if (!project.Exists)
+        {
+            return FolderIcon;
+        }
+
+        foreach (var tag in project.Tags)
+        {
+            if (TagIcons.TryGetValue(tag, out var icon))
+            {
+                return icon;
+            }
+        }
+
+        return FolderIcon;
+    }
     public ManiProjectsPage()
     {
         Id = "mani.projects";
@@ -134,7 +166,7 @@ internal sealed partial class ManiProjectsPage : ListPage
         {
             Title = project.Name,
             Subtitle = subtitle,
-            Icon = new IconInfo(project.Exists ? "\uE8B7" : "\uE896"), // Folder / Download
+            Icon = ChooseIcon(project),
             Tags = project.Tags.Take(MaxTagChips).Select(t => new Tag { Text = t }).ToArray(),
             MoreCommands = more.ToArray(),
         };
